@@ -2,6 +2,8 @@ package tunnel
 
 import (
 	"context"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,6 +12,30 @@ import (
 	"testing"
 	"time"
 )
+
+func TestNewCertificateUsesStrongRSAKey(t *testing.T) {
+	cert, fp, err := NewCertificate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cert.Certificate) != 1 {
+		t.Fatalf("certificate chain length %d", len(cert.Certificate))
+	}
+	leaf, err := x509.ParseCertificate(cert.Certificate[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, ok := leaf.PublicKey.(*rsa.PublicKey)
+	if !ok {
+		t.Fatalf("public key type %T, want RSA", leaf.PublicKey)
+	}
+	if bits := key.N.BitLen(); bits < 4096 {
+		t.Fatalf("RSA key size %d, want at least 4096", bits)
+	}
+	if fp != Fingerprint(leaf.Raw) || len(fp) != 64 {
+		t.Fatalf("fingerprint %q", fp)
+	}
+}
 
 func testID() Identity {
 	return Identity{

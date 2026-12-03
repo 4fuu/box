@@ -1,9 +1,8 @@
 package tunnel
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -13,10 +12,10 @@ import (
 	"time"
 )
 
-// NewCertificate returns a self-signed ECDSA P-256 leaf and the lowercase
+// NewCertificate returns a self-signed RSA-4096 leaf and the lowercase
 // hex sha256 of its DER. Nothing is written to disk.
 func NewCertificate() (tls.Certificate, string, error) {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, err := rsa.GenerateKey(rand.Reader, 4096)
 	if err != nil {
 		return tls.Certificate{}, "", err
 	}

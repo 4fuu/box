@@ -3,6 +3,8 @@ package agent
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
 	"net"
 	"os"
 	"path/filepath"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/4fuu/box/internal/guest"
 	"github.com/4fuu/box/internal/keys"
+	"golang.org/x/crypto/ssh"
 )
 
 // writeTestHostKey writes a valid sshd host public key and points the agent
@@ -73,6 +76,52 @@ func TestProbeSSHD(t *testing.T) {
 	setSSHDial(t, ln.Addr().String())
 	if err := probeSSHD(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestHostKeyPrefersStrongRSA(t *testing.T) {
+	dir := t.TempDir()
+	edPath := filepath.Join(dir, "ssh_host_ed25519_key")
+	if _, err := keys.Generate(edPath, "box-test-ed"); err != nil {
+		t.Fatal(err)
+	}
+	rsaLine, err := keys.GenerateRSA(filepath.Join(dir, "ssh_host_rsa_key"), "box-test-rsa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	setSSHHost(t, edPath+".pub")
+	if got := hostKey(); got != strings.TrimSpace(rsaLine) {
+		t.Fatalf("host key %q, want RSA %q", got, strings.TrimSpace(rsaLine))
+	}
+	ln := startBannerListener(t, "SSH-2.0-OpenSSH_9.9 box-test\r\n")
+	setSSHDial(t, ln.Addr().String())
+	if err := probeSSHD(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHostKeyFallsBackFromWeakRSA(t *testing.T) {
+	dir := t.TempDir()
+	edPath := filepath.Join(dir, "ssh_host_ed25519_key")
+	edLine, err := keys.Generate(edPath, "box-test-ed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := ssh.NewSignerFromKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rsaLine := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
+	if err := os.WriteFile(filepath.Join(dir, "ssh_host_rsa_key.pub"), []byte(rsaLine+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	setSSHHost(t, edPath+".pub")
+	if got := hostKey(); got != strings.TrimSpace(edLine) {
+		t.Fatalf("host key %q, want Ed25519 %q", got, strings.TrimSpace(edLine))
 	}
 }
 

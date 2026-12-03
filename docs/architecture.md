@@ -73,7 +73,7 @@ The first control frame is the hello: protocol version, name, token, login user,
 
 ## SSH entry
 
-The server speaks SSH with [charmbracelet/wish](https://github.com/charmbracelet/wish). The username and the key are the route. Auth is public-key only, so an unknown key fails with `Permission denied (publickey)`. The pairing password is typed inside an already-keyed session; the join hash and the computer token ride the first session line.
+The server speaks SSH with [charmbracelet/wish](https://github.com/charmbracelet/wish). Its host key is RSA-4096, generated on first start, so SSH clients negotiate `rsa-sha2-512`. An existing server creates the new key on its next start, so clients must replace the old Ed25519 entry in `known_hosts`. The username and the key are the route. Auth is public-key only, so an unknown key fails with `Permission denied (publickey)`. The pairing password is typed inside an already-keyed session; the join hash and the computer token ride the first session line.
 
 | Username | Auth | Result |
 | --- | --- | --- |

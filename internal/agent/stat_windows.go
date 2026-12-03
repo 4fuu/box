@@ -5,15 +5,14 @@ package agent
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"unsafe"
 
 	"github.com/4fuu/box/internal/tunnel"
 	"golang.org/x/sys/windows"
 )
 
-// sshHostPub is the sshd host public key reported at hello. Windows keeps
-// the host keys under ProgramData. Tests point the var at a key they can
+// sshHostPub is the fallback sshd host public key reported at hello. Windows
+// keeps the host keys under ProgramData. Tests point the var at a key they can
 // present; an empty key makes the splice fail closed.
 var sshHostPub = filepath.Join(programData, `ssh\ssh_host_ed25519_key.pub`)
 
@@ -26,14 +25,6 @@ func windowsProgramData() string {
 		return d
 	}
 	return `C:\ProgramData`
-}
-
-func hostKey() string {
-	b, err := os.ReadFile(sshHostPub)
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(b))
 }
 
 // memoryStatusEx mirrors MEMORYSTATUSEX. x/sys/windows ships no wrapper for

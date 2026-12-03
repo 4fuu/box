@@ -7,12 +7,10 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/4fuu/box/internal/rpc"
-	"golang.org/x/crypto/ssh"
 )
 
 // sshdProbeTimeout bounds the local probe. sshd answers its identification
@@ -45,12 +43,8 @@ func (a *agent) enableSSHD() rpc.SSHDEnableResult {
 // must read and parse as an authorized key, and sshd on sshDialAddr must
 // answer with an SSH identification line. It changes nothing.
 func probeSSHD() error {
-	raw, err := os.ReadFile(sshHostPub)
-	if err != nil {
-		return fmt.Errorf("sshd host key %s: %v", sshHostPub, err)
-	}
-	if _, _, _, _, err := ssh.ParseAuthorizedKey(bytes.TrimSpace(raw)); err != nil {
-		return fmt.Errorf("sshd host key %s is not usable: %v", sshHostPub, err)
+	if _, path, err := preferredHostKey(); err != nil {
+		return fmt.Errorf("sshd host key %s: %v", path, err)
 	}
 	conn, err := net.DialTimeout("tcp", sshDialAddr, sshdProbeTimeout)
 	if err != nil {

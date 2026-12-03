@@ -167,8 +167,8 @@ func Start(ctx context.Context, cfg Config) (*Server, error) {
 		st.Close()
 		return nil, err
 	}
-	hostKey := filepath.Join(cfg.DataDir, "ssh_host_ed25519_key")
-	if _, err := keys.Generate(hostKey, "box-host"); err != nil {
+	hostKey := filepath.Join(cfg.DataDir, "ssh_host_rsa_key")
+	if _, err := keys.GenerateRSA(hostKey, "box-host"); err != nil {
 		st.Close()
 		return nil, err
 	}

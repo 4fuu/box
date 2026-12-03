@@ -25,7 +25,7 @@ var (
 	// DBFile is the server SQLite file.
 	DBFile = filepath.Join(DataDir, "box.db")
 	// HostKey is the SSH host key for the server.
-	HostKey = filepath.Join(DataDir, "ssh_host_ed25519_key")
+	HostKey = filepath.Join(DataDir, "ssh_host_rsa_key")
 	// ServerSocket is the localhost API. The server CLI uses it.
 	ServerSocket = filepath.Join(DataDir, "box.sock")
 )

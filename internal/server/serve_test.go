@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/rsa"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -38,6 +39,43 @@ func TestServeRequiresDomain(t *testing.T) {
 	}
 }
 
+func TestServeSSHNegotiatesRSA4096(t *testing.T) {
+	srv, greet := start(t, t.TempDir(), "box.example.com", "127.0.0.1:0", "127.0.0.1:0", "127.0.0.1:0")
+	signer, _, err := keys.GenerateSigner("laptop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got ssh.PublicKey
+	client, err := ssh.Dial("tcp", srv.SSHAddr(), &ssh.ClientConfig{
+		User:              "pair+" + passwordOf(t, greet),
+		Auth:              []ssh.AuthMethod{ssh.PublicKeys(signer)},
+		HostKeyAlgorithms: []string{ssh.KeyAlgoRSASHA512},
+		HostKeyCallback: func(_ string, _ net.Addr, key ssh.PublicKey) error {
+			got = key
+			return nil
+		},
+		Timeout: 5 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if got == nil {
+		t.Fatal("no host key")
+	}
+	cryptoKey, ok := got.(ssh.CryptoPublicKey)
+	if !ok {
+		t.Fatalf("public key type %T", got)
+	}
+	rsaKey, ok := cryptoKey.CryptoPublicKey().(*rsa.PublicKey)
+	if !ok {
+		t.Fatalf("crypto key type %T", cryptoKey.CryptoPublicKey())
+	}
+	if bits := rsaKey.N.BitLen(); bits < 4096 {
+		t.Fatalf("RSA key size %d, want at least 4096", bits)
+	}
+}
+
 func TestAddrPersistence(t *testing.T) {
 	dir := t.TempDir()
 	ssh1, http1, quic1 := freeTCP(t), freeTCP(t), freeUDP(t)
@@ -49,7 +87,7 @@ func TestAddrPersistence(t *testing.T) {
 	if fp == "" {
 		t.Fatal("no fingerprint")
 	}
-	for _, name := range []string{"quic.pem", "splice_ed25519"} {
+	for _, name := range []string{"quic.pem", "splice_ed25519", "ssh_host_rsa_key"} {
 		fi, err := os.Stat(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatal(err)

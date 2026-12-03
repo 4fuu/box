@@ -1,9 +1,11 @@
-// Package keys generates ed25519 keys and prints OpenSSH public lines.
+// Package keys generates SSH keys and prints OpenSSH public lines.
 package keys
 
 import (
+	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/subtle"
 	"encoding/pem"
 	"errors"
@@ -13,9 +15,26 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
+const rsaKeyBits = 4096
+
 // Generate writes an ed25519 private key and returns the public line.
 // The private key is mode 0600. An existing file is reused.
 func Generate(path, comment string) (string, error) {
+	return generate(path, comment, func() (crypto.PrivateKey, error) {
+		_, priv, err := ed25519.GenerateKey(rand.Reader)
+		return priv, err
+	})
+}
+
+// GenerateRSA writes an RSA-4096 private key and returns the public line.
+// The private key is mode 0600. An existing file is reused.
+func GenerateRSA(path, comment string) (string, error) {
+	return generate(path, comment, func() (crypto.PrivateKey, error) {
+		return rsa.GenerateKey(rand.Reader, rsaKeyBits)
+	})
+}
+
+func generate(path, comment string, newKey func() (crypto.PrivateKey, error)) (string, error) {
 	if _, err := os.Stat(path); err == nil {
 		return PublicLine(path)
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -24,7 +43,7 @@ func Generate(path, comment string) (string, error) {
 	if err := os.MkdirAll(dirOf(path), 0o700); err != nil {
 		return "", err
 	}
-	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	priv, err := newKey()
 	if err != nil {
 		return "", err
 	}

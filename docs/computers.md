@@ -27,6 +27,8 @@ The code is single use and never logged. Approval needs a bound key or the serve
 
 The login user is whoever ran `box join`, unless `--user <name>` names another existing account. `ssh home@box.example.com` opens a shell as that account on the computer registered as `home`; the two names need not match.
 
+The agent reports the strongest sshd host key it can find: an RSA key of at least 3072 bits is preferred and negotiated as `rsa-sha2-512`; Ed25519 is used when no usable RSA key exists.
+
 The agent manages one file, `~/.ssh/box_authorized_keys`, kept in sync with the server's bound keys. The user's own `authorized_keys` is untouched. `box join` adds the file to sshd's `AuthorizedKeysFile` when it can write the config, prints each change, and reloads sshd when it can; otherwise it prints the lines and the reload command. On Windows the config is `C:\ProgramData\ssh\sshd_config` (OpenSSH Server is an optional capability; when it is missing `box join` prints the install command and still succeeds, and the computer shows ssh disabled), editing the config and restarting the service need an elevated PowerShell — there is no reload — and the default `Match Group administrators` block sends administrator accounts to `administrators_authorized_keys` instead of `~/.ssh`; box prints that note whenever the block is present.
 
 ### Two-node failover

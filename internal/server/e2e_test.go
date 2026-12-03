@@ -478,6 +478,32 @@ func TestSpliceHostKeyAlgorithm(t *testing.T) {
 	}
 }
 
+// TestSpliceRSAHostKey pins RSA-4096 as the preferred host key: the fake
+// sshd also offers Ed25519, but the server must negotiate rsa-sha2-512.
+func TestSpliceRSAHostKey(t *testing.T) {
+	srv, _, signer := e2eBind(t)
+	token := e2eJoin(t, srv, signer, "home")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	key, err := rsa.GenerateKey(rand.Reader, 4096)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rsaSigner, err := gossh.NewSignerFromKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hostLine := strings.TrimSpace(string(gossh.MarshalAuthorizedKey(rsaSigner.PublicKey())))
+	edSigner, _ := newKey(t)
+	agent := e2eAgentKey(t, ctx, srv.QUICAddr(), srv.QUICFingerprint(), token, rsaSigner, hostLine, edSigner)
+	defer agent.Close()
+
+	if out, errOut, err := sshRun(t, srv.SSHAddr(), "home", signer, "echo"); err != nil || out != "hi\n" {
+		t.Fatalf("splice: %v %s %q", err, errOut, out)
+	}
+}
+
 // TestSpliceSessionEnv pins issue #2's server side: env set on the server
 // reaches the splice session through per-session env requests, and nothing
 // about the value is pushed to the computer over the control stream.

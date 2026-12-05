@@ -1,4 +1,4 @@
-## QUIC certificates
+## SSH host keys
 
-- New servers now generate a self-signed RSA-4096 QUIC certificate on first start instead of an ECDSA P-256 certificate.
-- Existing `quic.pem` files are loaded unchanged. Replacing a certificate changes its pinned fingerprint, so every joined computer must be updated before it can reconnect.
+- The box server now uses an RSA-4096 SSH host key and negotiates `rsa-sha2-512` instead of Ed25519. Existing servers create and switch to the RSA key on the next start, so replace the old `ssh-ed25519` entry in `known_hosts` before connecting.
+- Computer agents prefer an sshd RSA host key of at least 3072 bits and negotiate `rsa-sha2-512`; Ed25519 remains the fallback when no usable RSA host key is configured.
